@@ -1,0 +1,315 @@
+# ────────────────────────────────────────────────────────────────────────────
+# PostgreSQL StatefulSet — one instance per DB (account, transaction, audit, payment)
+# In production, use a managed service (AWS RDS / GCP CloudSQL) instead.
+# ────────────────────────────────────────────────────────────────────────────
+
+# ── Account DB ────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-account
+  namespace: banking
+spec:
+  serviceName: postgres-account
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-account
+  template:
+    metadata:
+      labels:
+        app: postgres-account
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: account_db
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: account-db-secret
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: account-db-secret
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "125m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-account
+  namespace: banking
+spec:
+  selector:
+    app: postgres-account
+  ports:
+    - port: 5432
+      targetPort: 5432
+  clusterIP: None
+---
+# ── Transaction DB ────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-transaction
+  namespace: banking
+spec:
+  serviceName: postgres-transaction
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-transaction
+  template:
+    metadata:
+      labels:
+        app: postgres-transaction
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: transaction_db
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: transaction-db-secret
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: transaction-db-secret
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "125m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-transaction
+  namespace: banking
+spec:
+  selector:
+    app: postgres-transaction
+  ports:
+    - port: 5432
+  clusterIP: None
+---
+# ── Audit DB ─────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-audit
+  namespace: banking
+spec:
+  serviceName: postgres-audit
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-audit
+  template:
+    metadata:
+      labels:
+        app: postgres-audit
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: audit_db
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: audit-db-secret
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: audit-db-secret
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "125m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 20Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-audit
+  namespace: banking
+spec:
+  selector:
+    app: postgres-audit
+  ports:
+    - port: 5432
+  clusterIP: None
+---
+# ── Payment DB ────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-payment
+  namespace: banking
+spec:
+  serviceName: postgres-payment
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-payment
+  template:
+    metadata:
+      labels:
+        app: postgres-payment
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: payment_db
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: payment-db-secret
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: payment-db-secret
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "125m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-payment
+  namespace: banking
+spec:
+  selector:
+    app: postgres-payment
+  ports:
+    - port: 5432
+  clusterIP: None
+---
+# ── Secrets (base64-encoded — replace with real values or use Vault) ─────────
+apiVersion: v1
+kind: Secret
+metadata:
+  name: account-db-secret
+  namespace: banking
+type: Opaque
+stringData:
+  host: postgres-account
+  username: banking_user
+  password: changeme_account
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: transaction-db-secret
+  namespace: banking
+type: Opaque
+stringData:
+  host: postgres-transaction
+  username: banking_user
+  password: changeme_transaction
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: audit-db-secret
+  namespace: banking
+type: Opaque
+stringData:
+  host: postgres-audit
+  username: banking_user
+  password: changeme_audit
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: payment-db-secret
+  namespace: banking
+type: Opaque
+stringData:
+  host: postgres-payment
+  username: banking_user
+  password: changeme_payment
+

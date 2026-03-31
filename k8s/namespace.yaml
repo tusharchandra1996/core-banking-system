@@ -1,0 +1,24 @@
+# ────────────────────────────────────────────────────────────────────────────
+# Namespace
+# ────────────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: banking
+  labels:
+    name: banking
+---
+# ────────────────────────────────────────────────────────────────────────────
+# Shared ConfigMap
+# ────────────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: banking-config
+  namespace: banking
+data:
+  jwt-issuer-uri: "http://keycloak:8080/realms/banking"
+  kafka-bootstrap-servers: "kafka:9092"
+  redis-host: "redis"
+  redis-port: "6379"
+
